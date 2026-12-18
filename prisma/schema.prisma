@@ -1,0 +1,123 @@
+// Keep the provider in sync with DATABASE_URL (see README).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String   @default("Administrator")
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+// Key/value store for every editable block of text on the site
+// (school name, contact, hero slides, principal's message, etc.).
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Notice {
+  id        Int      @id @default(autoincrement())
+  title     String
+  body      String   @default("")
+  link      String   @default("")
+  date      DateTime @default(now())
+  pinned    Boolean  @default(false)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String   @default("")
+  date        DateTime
+  location    String   @default("School Campus")
+  image       String   @default("")
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model GalleryImage {
+  id        Int      @id @default(autoincrement())
+  url       String
+  thumbUrl  String   @default("")
+  caption   String   @default("")
+  album     String   @default("Campus Life")
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Faculty {
+  id            Int     @id @default(autoincrement())
+  name          String
+  designation   String
+  qualification String  @default("")
+  department    String  @default("")
+  photo         String  @default("")
+  sortOrder     Int     @default(0)
+  published     Boolean @default(true)
+}
+
+model Facility {
+  id          Int     @id @default(autoincrement())
+  title       String
+  description String  @default("")
+  icon        String  @default("Building2")
+  image       String  @default("")
+  sortOrder   Int     @default(0)
+  published   Boolean @default(true)
+}
+
+model Achievement {
+  id          Int     @id @default(autoincrement())
+  title       String
+  description String  @default("")
+  year        String  @default("")
+  image       String  @default("")
+  sortOrder   Int     @default(0)
+  published   Boolean @default(true)
+}
+
+model Testimonial {
+  id        Int     @id @default(autoincrement())
+  name      String
+  role      String  @default("Parent")
+  quote     String
+  photo     String  @default("")
+  sortOrder Int     @default(0)
+  published Boolean @default(true)
+}
+
+// Questions & answers shown on the site AND used by the AI assistant.
+model Faq {
+  id        Int     @id @default(autoincrement())
+  question  String
+  answer    String
+  category  String  @default("General")
+  sortOrder Int     @default(0)
+  published Boolean @default(true)
+}
+
+// Admission enquiries and contact-form messages from visitors.
+model Enquiry {
+  id          Int      @id @default(autoincrement())
+  type        String   @default("contact") // "admission" | "contact"
+  name        String
+  phone       String   @default("")
+  email       String   @default("")
+  studentName String   @default("")
+  grade       String   @default("")
+  message     String   @default("")
+  status      String   @default("new") // new | contacted | closed
+  createdAt   DateTime @default(now())
+}
