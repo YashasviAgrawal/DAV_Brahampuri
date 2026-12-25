@@ -30,7 +30,7 @@ export function Footer({ st }: { st: Settings }) {
         <div>
           <h3 className="mb-4 font-sans text-sm font-bold uppercase tracking-widest text-white">Parents</h3>
           <ul className="space-y-2.5 text-sm">
-            {[["/admissions", "Admissions"], ["/admissions#enquire", "Admission Enquiry"], ["/faqs", "FAQs"], ["/mandatory-disclosure", "Mandatory Disclosure"], ["/contact", "Contact Us"]].map(([h, l]) => (
+            {[["/admissions", "Admissions"], ["/admissions#enquire", "Admission Enquiry"], ["/feedback", "Parent Feedback"], ["/faqs", "FAQs"], ["/mandatory-disclosure", "Mandatory Disclosure"], ["/contact", "Contact Us"]].map(([h, l]) => (
               <li key={h}><Link href={h} className="hover:text-brand-400">{l}</Link></li>
             ))}
           </ul>

@@ -4,6 +4,7 @@ import { TopBar } from "@/components/site/TopBar";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ChatWidget } from "@/components/site/ChatWidget";
+import { VisitorTracker } from "@/components/site/VisitorTracker";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const st = await getSettings();
@@ -18,6 +19,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Header logoUrl={st.s("logoUrl")} />
       <main>{children}</main>
       <Footer st={st} />
+      <VisitorTracker />
       {st.b("assistantEnabled") && <ChatWidget name={st.s("assistantName")} greeting={st.s("assistantGreeting")} suggestions={st.list("assistantSuggestions")} />}
     </>
   );

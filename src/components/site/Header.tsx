@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
       { href: "/about", label: "About the School" },
       { href: "/about#principal", label: "Principal's Message" },
       { href: "/faculty", label: "Our Faculty" },
+      { href: "/feedback", label: "Parent Feedback" },
       { href: "/mandatory-disclosure", label: "Mandatory Disclosure" },
     ],
   },

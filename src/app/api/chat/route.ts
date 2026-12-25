@@ -1,6 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
 import { buildKnowledge, systemPrompt } from "@/lib/knowledge";
-
+import { describeAiError, streamReply } from "@/lib/ai";
+import { activeAi, getConfig } from "@/lib/config";
 import { schoolAnswer, unavailable } from "@/lib/school-answer";
 
 let billingRetryAt = 0;
@@ -50,33 +50,20 @@ export async function POST(req: Request) {
   if (!st.b("assistantEnabled")) return textStream("The assistant is currently unavailable. Please contact the school office.");
 
   const question = messages[messages.length - 1].content;
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const previous = messages.slice(0, -1).reverse().find(m => m.role === "user")?.content;
+  const previous = messages.slice(0, -1).reverse().find((m) => m.role === "user")?.content;
   const fallback = () => schoolAnswer(question, facts, previous) || unavailable(st);
-  if (!apiKey || Date.now() < billingRetryAt) return textStream(fallback());
+
+  // Provider, key and model come from Admin > AI & uploads setup.
+  const ai = activeAi(await getConfig());
+  if (!ai.apiKey || Date.now() < billingRetryAt) return textStream(fallback());
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let sent = false;
       try {
-        const ai = new GoogleGenAI({ apiKey });
-        const response = await ai.models.generateContentStream({
-          model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
-          contents: messages.map(({ role, content }) => ({
-            role: role === "assistant" ? "model" : "user",
-            parts: [{ text: content }],
-          })),
-          config: {
-            systemInstruction: systemPrompt(st, knowledge),
-            maxOutputTokens: 2048,
-            abortSignal: req.signal,
-            httpOptions: { timeout: 30000 },
-          },
-        });
-        for await (const chunk of response) {
+        for await (const text of streamReply(ai, systemPrompt(st, knowledge), messages, { maxTokens: 2048, signal: req.signal })) {
           if (req.signal.aborted) return;
-          const text = chunk.text;
           if (text && (sent || text.trim())) {
             controller.enqueue(encoder.encode(text));
             sent = true;
@@ -84,9 +71,10 @@ export async function POST(req: Request) {
         }
       } catch (error) {
         if (!req.signal.aborted) {
-          const status = error instanceof Error && "status" in error ? error.status : "connection failed";
-          if (status === 402) billingRetryAt = Date.now() + 60_000;
-          console.warn("Gemini request failed", status);
+          const status = typeof error === "object" && error && "status" in error ? (error as { status?: number }).status : undefined;
+          // Out of credit: stop calling the provider for a minute and use the built-in answers.
+          if (status === 402 || status === 429) billingRetryAt = Date.now() + 60_000;
+          console.warn(`AI request failed (${ai.provider} / ${ai.model}): ${describeAiError(error)}`);
         }
       } finally {
         if (!req.signal.aborted && controller.desiredSize !== null) {

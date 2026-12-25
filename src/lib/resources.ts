@@ -23,6 +23,8 @@ export type Resource = {
   subtitleField?: string;
   imageField?: string;
   orderBy: Record<string, "asc" | "desc">[];
+  /** optional filter for the admin list */
+  where?: Record<string, unknown>;
   fields: ResourceField[];
 };
 
@@ -165,15 +167,17 @@ export const RESOURCES: Resource[] = [
     model: "testimonial",
     label: "Testimonials",
     singular: "Testimonial",
-    description: "What parents, students and alumni say. Add only real quotes, with permission.",
+    description: "Approved reviews shown on the home and Parent Feedback pages. New reviews from parents wait under Parent feedback until you approve them. Add only real quotes, with permission.",
     titleField: "name",
     subtitleField: "role",
     imageField: "photo",
     orderBy: [{ sortOrder: "asc" }, { id: "desc" }],
+    where: { status: "approved" },
     fields: [
       { name: "name", label: "Name", type: "text", required: true },
       { name: "role", label: "Role (Parent, Alumnus…)", type: "text" },
       { name: "quote", label: "Quote", type: "textarea", required: true },
+      { name: "rating", label: "Star rating", type: "select", options: ["5", "4", "3", "2", "1"] },
       { name: "photo", label: "Photo", type: "image" },
       { name: "sortOrder", label: "Order (lower shows first)", type: "number" },
       { name: "published", label: "Published", type: "boolean" },

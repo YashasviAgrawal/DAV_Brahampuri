@@ -1,3 +1,4 @@
+import { Stars } from "@/components/site/Stars";
 import Link from "next/link";
 import { ArrowRight, Award, BookOpenCheck, CalendarDays, HeartHandshake, MapPin, Quote, ShieldCheck, Sparkles } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -20,7 +21,7 @@ export default async function HomePage() {
     prisma.facility.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
     prisma.galleryImage.findMany({ where: { published: true }, orderBy: [{ sortOrder: "asc" }, { id: "desc" }], take: 8 }),
     prisma.achievement.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
-    prisma.testimonial.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
+    prisma.testimonial.findMany({ where: { published: true, status: "approved" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 6 }),
   ]);
   const slides = st.rows("heroSlides").map((r) => ({ image: r.image ?? "", title: r.title ?? "", subtitle: r.subtitle ?? "" }));
   const welcomeImg = slides[1]?.image || slides[0]?.image || "";
@@ -227,23 +228,28 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Testimonials (shown once the school adds real ones) */}
-      {testimonials.length > 0 && (
-        <section className="bg-white py-20">
-          <div className="container-x">
-            <SectionHeading center eyebrow="Voices" title="What our community says" />
+      {/* Testimonials: approved parent reviews, with a link to leave one */}
+      <section className="bg-white py-20">
+        <div className="container-x">
+          <SectionHeading center eyebrow="Voices" title="What our parents say" />
+          {testimonials.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-3">
               {testimonials.map((t) => (
                 <figure key={t.id} className="card p-7">
-                  <Quote className="h-8 w-8 text-brand-400" />
-                  <blockquote className="mt-4 text-ink-600">{t.quote}</blockquote>
+                  <div className="flex items-center justify-between"><Quote className="h-8 w-8 text-brand-400" /><Stars value={t.rating} /></div>
+                  <blockquote className="mt-4 line-clamp-6 text-ink-600">{t.quote}</blockquote>
                   <figcaption className="mt-5 font-semibold text-ink-900">{t.name} <span className="block text-xs font-medium text-brand-600">{t.role}</span></figcaption>
                 </figure>
               ))}
             </div>
+          ) : (
+            <p className="text-center text-ink-500">Parent reviews will appear here.</p>
+          )}
+          <div className="mt-10 text-center">
+            <Link href="/feedback" className="btn btn-primary">Share your feedback</Link>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {/* CTA */}
       <section className="bg-white pb-20">

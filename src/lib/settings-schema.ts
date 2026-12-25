@@ -345,7 +345,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
   {
     id: "assistant",
     label: "AI Assistant",
-    description: "How the website's AI assistant greets visitors and extra facts it can use.",
+    description: "How the website's AI assistant greets visitors and extra facts it can use. The AI company, API key and model are chosen under AI & uploads setup.",
     fields: [
       { key: "assistantEnabled", label: "Show the AI assistant on the website", type: "boolean", default: true },
       { key: "assistantName", label: "Assistant name", type: "text", default: "DAV Sahayak" },

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  Award, BookOpenText, Bot, Building2, CalendarDays, ExternalLink, FileText, GraduationCap, HelpCircle, Home, Images,
+  Award, BarChart3, BookOpenText, PlugZap, Star, Bot, Building2, CalendarDays, ExternalLink, FileText, GraduationCap, HelpCircle, Home, Images,
   Inbox, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquareQuote, School, ShieldCheck, UserCog, Users, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,9 @@ const SECTIONS = [
   { title: "Overview", items: [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
     { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },
+    { href: "/admin/feedback", label: "Parent feedback", icon: Star },
+    { href: "/admin/analytics", label: "Visitor analytics", icon: BarChart3 },
+    { href: "/admin/integrations", label: "AI & uploads setup", icon: PlugZap },
   ] },
   { title: "Site content", items: [
     { href: "/admin/settings/general", label: "School details", icon: School },
@@ -35,7 +38,7 @@ const SECTIONS = [
   ] },
 ];
 
-export function Sidebar({ name, logout, newEnquiries }: { name: string; logout: () => Promise<void>; newEnquiries: number }) {
+export function Sidebar({ name, logout, newEnquiries, pendingFeedback }: { name: string; logout: () => Promise<void>; newEnquiries: number; pendingFeedback: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
@@ -65,6 +68,7 @@ export function Sidebar({ name, logout, newEnquiries }: { name: string; logout: 
               >
                 <Icon className="h-4 w-4" /> <span className="flex-1">{label}</span>
                 {href === "/admin/enquiries" && newEnquiries > 0 && <span className="rounded-full bg-white px-2 text-xs font-bold text-brand-600">{newEnquiries}</span>}
+                {href === "/admin/feedback" && pendingFeedback > 0 && <span className="rounded-full bg-white px-2 text-xs font-bold text-brand-600">{pendingFeedback}</span>}
               </Link>
             ))}
           </div>

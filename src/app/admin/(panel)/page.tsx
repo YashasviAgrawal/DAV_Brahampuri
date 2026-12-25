@@ -4,10 +4,12 @@ import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { SETTING_GROUPS } from "@/lib/settings-schema";
 import { formatDate } from "@/lib/utils";
+import { visitorsToday } from "@/lib/analytics";
+import { activeAi, getConfig } from "@/lib/config";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 
 export default async function Dashboard() {
-  const [notices, events, photos, faculty, faqs, enquiries, recent, saved] = await Promise.all([
+  const [notices, events, photos, faculty, faqs, enquiries, recent, saved, visitors, pendingFeedback, cfg] = await Promise.all([
     prisma.notice.count(),
     prisma.event.count(),
     prisma.galleryImage.count(),
@@ -16,14 +18,20 @@ export default async function Dashboard() {
     prisma.enquiry.count({ where: { status: "new" } }),
     prisma.enquiry.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
     prisma.setting.findMany({ select: { key: true } }),
+    visitorsToday(),
+    prisma.testimonial.count({ where: { status: "pending" } }),
+    getConfig(),
   ]);
   const st = await getSettings();
   const savedKeys = new Set(saved.map((s) => s.key));
   const toCheck = SETTING_GROUPS.flatMap((g) => g.fields.filter((f) => f.placeholder && !savedKeys.has(f.key)).map((f) => ({ group: g, field: f })));
-  const aiReady = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const ai = activeAi(cfg);
+  const aiReady = Boolean(ai.apiKey);
 
   const cards = [
+    { label: "Visitors today", value: visitors, href: "/admin/analytics" },
     { label: "New enquiries", value: enquiries, href: "/admin/enquiries", hot: enquiries > 0 },
+    { label: "Reviews to approve", value: pendingFeedback, href: "/admin/feedback", hot: pendingFeedback > 0 },
     { label: "Notices", value: notices, href: "/admin/r/notices" },
     { label: "Events", value: events, href: "/admin/r/events" },
     { label: "Gallery photos", value: photos, href: "/admin/r/gallery" },
@@ -34,7 +42,7 @@ export default async function Dashboard() {
   return (
     <>
       <AdminHeader title={`Welcome to ${st.s("schoolShortName")}`} description="Everything on the website can be changed from here. Changes show on the site straight away." />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {cards.map((c) => (
           <Link key={c.label} href={c.href} className={`rounded-2xl border p-5 transition hover:shadow-md ${c.hot ? "border-brand-300 bg-brand-50" : "border-ink-200 bg-white"}`}>
             <p className="text-3xl font-bold text-ink-900">{c.value}</p>
@@ -89,9 +97,9 @@ export default async function Dashboard() {
       <section className="mt-6 rounded-2xl border border-ink-200 bg-white p-6 text-sm">
         <h2 className="font-sans text-lg font-bold text-ink-900">AI assistant</h2>
         {aiReady ? (
-          <p className="mt-1 text-ink-600">The assistant is connected and answers from the site content, the FAQs, notices and events. Add anything else it should know under <Link className="font-semibold text-brand-600" href="/admin/settings/assistant">AI assistant</Link>.</p>
+          <p className="mt-1 text-ink-600">The assistant is using {ai.label} ({ai.model}) and answers from the site content, the FAQs, notices and events. Change the provider or key under <Link className="font-semibold text-brand-600" href="/admin/integrations">AI &amp; uploads setup</Link>.</p>
         ) : (
-          <p className="mt-1 text-ink-600">No AI key is set on the server, so the assistant is in basic mode: it uses published school records and exact FAQ matches. Add <code className="rounded bg-ink-100 px-1">GEMINI_API_KEY</code> to the server&apos;s environment for full answers.</p>
+          <p className="mt-1 text-ink-600">No AI key is saved yet, so the assistant is in basic mode: it uses published school records and exact FAQ matches. Add an OpenAI, Gemini or Anthropic key under <Link className="font-semibold text-brand-600" href="/admin/integrations">AI &amp; uploads setup</Link> for full answers.</p>
         )}
       </section>
     </>

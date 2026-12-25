@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const PAGES = ["", "/about", "/academics", "/admissions", "/admissions/fee-structure", "/facilities", "/gallery", "/news", "/faculty", "/faqs", "/contact", "/mandatory-disclosure"];
+const PAGES = ["", "/about", "/academics", "/admissions", "/admissions/fee-structure", "/facilities", "/gallery", "/news", "/faculty", "/faqs", "/feedback", "/contact", "/mandatory-disclosure"];
 
 export const dynamic = "force-dynamic";
 

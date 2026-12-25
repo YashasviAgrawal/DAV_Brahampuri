@@ -89,13 +89,20 @@ model Achievement {
 }
 
 model Testimonial {
-  id        Int     @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   name      String
-  role      String  @default("Parent")
+  role      String   @default("Parent")
   quote     String
-  photo     String  @default("")
-  sortOrder Int     @default(0)
-  published Boolean @default(true)
+  photo     String   @default("")
+  rating    Int      @default(5)
+  // "approved" shows on the site; parent feedback arrives as "pending" until an admin approves it
+  status    String   @default("approved")
+  source    String   @default("admin") // admin | parent
+  email     String   @default("")
+  phone     String   @default("")
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
 }
 
 // Questions & answers shown on the site AND used by the AI assistant.
@@ -120,4 +127,24 @@ model Enquiry {
   message     String   @default("")
   status      String   @default("new") // new | contacted | closed
   createdAt   DateTime @default(now())
+}
+
+// One row per page visit, for the admin analytics. No IP addresses are stored.
+model PageView {
+  id        Int      @id @default(autoincrement())
+  path      String
+  visitorId String
+  referrer  String   @default("")
+  device    String   @default("desktop") // desktop | mobile | tablet
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorId])
+}
+
+// Private keys and integration settings (AI provider, Cloudinary). Never sent to the browser.
+model AppConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

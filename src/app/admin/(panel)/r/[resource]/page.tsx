@@ -18,7 +18,7 @@ export default async function ResourceList({ params, searchParams }: { params: P
   const { saved } = await searchParams;
   const res = getResource(resource);
   if (!res) notFound();
-  const rows = await model(res.model).findMany({ orderBy: res.orderBy });
+  const rows = await model(res.model).findMany({ where: res.where, orderBy: res.orderBy });
 
   return (
     <>

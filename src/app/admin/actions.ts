@@ -6,6 +6,8 @@ import { bcrypt, login, logout, requireAdmin } from "@/lib/auth";
 import { model } from "@/lib/models";
 import { getResource } from "@/lib/resources";
 import { SETTING_GROUPS } from "@/lib/settings-schema";
+import { CONFIG_FIELDS, activeAi, cloudinaryConfig, getConfig } from "@/lib/config";
+import { describeAiError, streamReply } from "@/lib/ai";
 
 export async function loginAction(_prev: { error?: string } | undefined, form: FormData) {
   const email = String(form.get("email") || "");
@@ -50,7 +52,7 @@ function coerce(slug: string, form: FormData) {
   for (const f of res.fields) {
     const raw = form.get(f.name);
     if (f.type === "boolean") data[f.name] = raw === "on";
-    else if (f.type === "number") data[f.name] = Number(raw) || 0;
+    else if (f.type === "number" || (f.type === "select" && f.name === "rating")) data[f.name] = Number(raw) || 0;
     else if (f.type === "date") {
       const d = raw ? new Date(String(raw)) : new Date();
       data[f.name] = isNaN(d.getTime()) ? new Date() : d;
@@ -60,6 +62,8 @@ function coerce(slug: string, form: FormData) {
       data[f.name] = v;
     }
   }
+  // A testimonial the admin publishes counts as approved.
+  if (res.model === "testimonial" && data.published) data.status = "approved";
   return { res, data };
 }
 
@@ -85,7 +89,18 @@ export async function togglePublished(slug: string, id: number, published: boole
   await requireAdmin();
   const res = getResource(slug);
   if (!res) throw new Error("Unknown collection");
-  await model(res.model).update({ where: { id }, data: { published } });
+  await model(res.model).update({ where: { id }, data: res.model === "testimonial" && published ? { published, status: "approved" } : { published } });
+  revalidatePath("/", "layout");
+}
+
+export async function moderateFeedback(id: number, decision: "approve" | "reject" | "delete") {
+  await requireAdmin();
+  if (decision === "delete") await prisma.testimonial.delete({ where: { id } });
+  else
+    await prisma.testimonial.update({
+      where: { id },
+      data: decision === "approve" ? { status: "approved", published: true } : { status: "rejected", published: false },
+    });
   revalidatePath("/", "layout");
 }
 
@@ -140,4 +155,51 @@ export async function removeAdmin(id: number) {
   if (id === s.uid) return;
   await prisma.adminUser.delete({ where: { id } });
   revalidatePath("/admin/account");
+}
+
+// ---------- Integrations (AI provider + Cloudinary) ----------
+
+export async function saveConfig(form: FormData) {
+  await requireAdmin();
+  for (const f of CONFIG_FIELDS) {
+    if (!form.has(f.key) && !form.has(`${f.key}__clear`)) continue;
+    let value = String(form.get(f.key) ?? "").trim();
+    if (f.secret) {
+      if (form.get(`${f.key}__clear`) === "on") value = "";
+      else if (!value) continue; // empty secret box = keep the saved key
+    }
+    await prisma.appConfig.upsert({ where: { key: f.key }, create: { key: f.key, value }, update: { value } });
+  }
+  revalidatePath("/admin", "layout");
+  redirect("/admin/integrations?saved=1");
+}
+
+export async function testAi(): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  const ai = activeAi(await getConfig());
+  if (!ai.apiKey) return { ok: false, message: `No API key is saved for ${ai.label}.` };
+  try {
+    let out = "";
+    for await (const t of streamReply(ai, "You are a connection test. Reply with exactly: OK", [{ role: "user", content: "Say OK" }], { maxTokens: 256 })) out += t;
+    return { ok: true, message: `${ai.label} (${ai.model}) is working. It replied: "${out.trim().slice(0, 60) || "(empty reply)"}"` };
+  } catch (e) {
+    return { ok: false, message: describeAiError(e) };
+  }
+}
+
+export async function testCloudinary(): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  const c = cloudinaryConfig(await getConfig());
+  if (!c) return { ok: false, message: "Cloud name, API key and API secret are all needed." };
+  try {
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(c.cloudName)}/usage`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${c.apiKey}:${c.apiSecret}`).toString("base64")}` },
+    });
+    if (res.ok) return { ok: true, message: "Cloudinary is connected. New uploads will be stored there." };
+    if (res.status === 401) return { ok: false, message: "Cloudinary rejected the API key or secret." };
+    if (res.status === 404) return { ok: false, message: "Cloudinary doesn't know that cloud name." };
+    return { ok: false, message: `Cloudinary answered with an error (${res.status}).` };
+  } catch {
+    return { ok: false, message: "Couldn't reach Cloudinary from the server." };
+  }
 }
