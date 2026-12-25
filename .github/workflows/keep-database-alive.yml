@@ -1,0 +1,62 @@
+# Pings the database once a day so Supabase doesn't pause the free project
+# after 7 days without activity.
+#
+# Setup (GitHub repo > Settings > Secrets and variables > Actions > New repository secret):
+#   SITE_URL      your live site address, for example https://www.davbrahampuri.in
+#   CRON_SECRET   optional; if set, add the same CRON_SECRET to the site's environment variables
+#   DATABASE_URL  optional; your Supabase connection string, so the database is also
+#                 pinged directly (works even if the website is down)
+# You can run it by hand from the Actions tab with "Run workflow".
+
+name: Keep database alive
+
+on:
+  schedule:
+    - cron: "30 3 * * *" # every day at 03:30 UTC (09:00 India time)
+  workflow_dispatch:
+
+permissions:
+  actions: write # lets the last step keep this scheduled workflow switched on
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ secrets.SITE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check setup
+        run: |
+          if [ -z "$SITE_URL" ] && [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add a SITE_URL (or DATABASE_URL) secret in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Ping the database through the website
+        if: ${{ env.SITE_URL != '' }}
+        run: |
+          url="${SITE_URL%/}/api/keep-alive"
+          auth=()
+          if [ -n "$CRON_SECRET" ]; then auth=(-H "Authorization: Bearer $CRON_SECRET"); fi
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors --max-time 60 "${auth[@]}" "$url"
+          echo
+
+      - name: Ping the database directly
+        if: ${{ env.DATABASE_URL != '' }}
+        run: |
+          for i in 1 2 3; do
+            if psql "$DATABASE_URL" -tAc "SELECT 1" >/dev/null; then echo "Database answered."; exit 0; fi
+            echo "Try $i failed, retrying in 20 seconds"; sleep 20
+          done
+          exit 1
+
+      # GitHub switches off scheduled workflows in public repos after 60 days without
+      # commits. Re-enabling it on every run keeps the daily ping going.
+      - name: Keep this workflow switched on
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/keep-database-alive.yml/enable" || true

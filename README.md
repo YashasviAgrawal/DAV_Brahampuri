@@ -65,6 +65,7 @@ npm start
 | `SITE_URL` | recommended | Public address, for example `https://www.davbrahampuri.in`. Used for the sitemap and link previews. |
 | `UPLOAD_DIR` | no | Where uploads are saved when Cloudinary isn't set up. Defaults to `./uploads` |
 | `ANALYTICS_TIMEZONE` | no | Time zone for daily visitor counts. Defaults to `Asia/Kolkata` |
+| `CRON_SECRET` | no | If set, `/api/keep-alive` only answers requests that send it. Use the same value as the GitHub secret of that name. |
 | `INSECURE_COOKIES` | no | Set to `true` only if the live site runs on plain http without SSL |
 
 AI keys and Cloudinary details are **not** environment variables. Add them in the admin panel under **AI & uploads setup**.
@@ -93,6 +94,18 @@ You can save keys for all three and switch the active provider whenever you like
 From then on every upload from the admin panel goes to Cloudinary, in the folder you set (default `dav-school`).
 
 As soon as you save the details, the site also moves every image that's already on it to Cloudinary by itself: gallery photos, the logo, the principal's photo, slider images, events, faculty, facilities, achievements and testimonials. It updates each link as it goes. This runs in the background and carries on whenever an admin opens the panel, so there's nothing to press. **AI & uploads setup** shows how many images are still waiting and lists any that couldn't be moved; saving the page again retries those.
+
+## Keeping the Supabase database awake
+
+Free Supabase projects pause after 7 days without database activity. The GitHub Action in `.github/workflows/keep-database-alive.yml` prevents that: every day at 09:00 India time it calls `/api/keep-alive` on your site, which runs one tiny database query.
+
+To switch it on, in GitHub open the repository's **Settings › Secrets and variables › Actions › New repository secret** and add:
+
+- `SITE_URL`: your live site address, for example `https://www.davbrahampuri.in`.
+- `CRON_SECRET` (optional, recommended): any long random text. Add the same `CRON_SECRET` to your hosting's environment variables and redeploy, so only the Action can call the endpoint.
+- `DATABASE_URL` (optional): your Supabase connection string. The Action then also queries the database directly, so it stays awake even if the website is down.
+
+Then open the **Actions** tab, pick **Keep database alive** and press **Run workflow** once to check it turns green. GitHub normally switches off scheduled workflows in public repositories after 60 days without commits; this workflow switches itself back on every time it runs.
 
 ## Updating an existing installation
 
