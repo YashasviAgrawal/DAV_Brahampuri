@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleAlert } from "lucide-react";
 import { AI_PROVIDERS, CONFIG_SECTIONS, activeAi, cloudinaryConfig, getConfig, maskSecret } from "@/lib/config";
 import { saveConfig } from "../../actions";
+import { imageMoveStatus } from "@/lib/image-migration";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { SavedToast } from "@/components/admin/Toast";
@@ -11,6 +12,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const cfg = await getConfig();
   const ai = activeAi(cfg);
   const cloud = cloudinaryConfig(cfg);
+  const moving = cloud ? await imageMoveStatus() : null;
 
   return (
     <>
@@ -20,6 +22,25 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           <TestButton kind="ai" />
         </Status>
         <Status ok={Boolean(cloud)} title="Image uploads" text={cloud ? `Uploads go to Cloudinary (folder ${cloud.folder})` : "Not connected. Uploads are saved on the server's disk."}>
+          {moving && (
+            <div className="mb-3 text-sm">
+              {moving.waiting > 0 ? (
+                <p className="text-ink-700">Moving {moving.waiting} existing image{moving.waiting > 1 ? "s" : ""} to Cloudinary in the background. Refresh this page in a minute to see progress.</p>
+              ) : moving.failed.length === 0 ? (
+                <p className="text-green-700">All images on the website are on Cloudinary.</p>
+              ) : null}
+              {moving.failed.length > 0 && (
+                <details className="mt-2 text-red-700">
+                  <summary className="cursor-pointer">{moving.failed.length} image{moving.failed.length > 1 ? "s" : ""} couldn&apos;t be moved. They stay where they are; saving this page tries again.</summary>
+                  <ul className="mt-2 space-y-1 text-xs">
+                    {moving.failed.slice(0, 20).map((f) => (
+                      <li key={f.url} className="break-all"><span className="text-ink-600">{f.url}</span>: {f.error}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
           <TestButton kind="cloudinary" />
         </Status>
       </div>

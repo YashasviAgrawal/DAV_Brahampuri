@@ -27,8 +27,8 @@ function decode(field: (typeof ALL_FIELDS)[number], raw: string | undefined) {
   return raw;
 }
 
-/** All settings merged with their defaults. Cached per request. */
-export const getSettings = cache(async () => {
+/** All settings merged with their defaults, read fresh from the database. */
+export async function loadSettings() {
   let rows: { key: string; value: string }[] = [];
   try {
     rows = await prisma.setting.findMany();
@@ -39,7 +39,10 @@ export const getSettings = cache(async () => {
   const out: SiteSettings = {};
   for (const f of ALL_FIELDS) out[f.key] = decode(f, map.get(f.key)) as SiteSettings[string];
   return new Settings(out);
-});
+}
+
+/** All settings merged with their defaults. Cached per request. */
+export const getSettings = cache(loadSettings);
 
 /** Small typed wrapper so pages can read values without casting everywhere. */
 export class Settings {

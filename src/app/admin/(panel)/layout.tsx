@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import { prisma } from "@/lib/db";
+import { autoMoveImages } from "@/lib/image-migration";
 import { requireAdmin } from "@/lib/auth";
 import { Sidebar } from "@/components/admin/Sidebar";
 import { logoutAction } from "../actions";
@@ -12,6 +15,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     prisma.enquiry.count({ where: { status: "new" } }),
     prisma.testimonial.count({ where: { status: "pending" } }),
   ]);
+  // Keep moving any images that aren't on Cloudinary yet (does nothing until Cloudinary is set up).
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  after(() => autoMoveImages(origin));
   return (
     <div className="min-h-screen bg-ink-50">
       <Sidebar name={s.name || s.email} logout={logoutAction} newEnquiries={newEnquiries} pendingFeedback={pendingFeedback} />

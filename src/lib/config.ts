@@ -45,7 +45,7 @@ export const CONFIG_SECTIONS: { id: string; title: string; description: string; 
   {
     id: "cloudinary",
     title: "Cloudinary image uploads",
-    description: "Uploads from the admin panel go to your free Cloudinary account, so they work on any hosting. Find these three values on the Cloudinary dashboard. Without them, uploads are saved on the server's disk.",
+    description: "Uploads from the admin panel go to your free Cloudinary account, so they work on any hosting. Find these three values on the Cloudinary dashboard. Once you save them, every image already on the website is moved to Cloudinary automatically and its links are updated. Without them, uploads are saved on the server's disk.",
     fields: [
       { key: "cloudinaryCloudName", label: "Cloud name" },
       { key: "cloudinaryApiKey", label: "API key" },

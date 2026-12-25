@@ -1,6 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { after } from "next/server";
+import { autoMoveImages, resetImageMoveFailures } from "@/lib/image-migration";
 import { prisma } from "@/lib/db";
 import { bcrypt, login, logout, requireAdmin } from "@/lib/auth";
 import { model } from "@/lib/models";
@@ -170,7 +173,13 @@ export async function saveConfig(form: FormData) {
     }
     await prisma.appConfig.upsert({ where: { key: f.key }, create: { key: f.key, value }, update: { value } });
   }
-  revalidatePath("/admin", "layout");
+  // New Cloudinary details: retry anything that failed before, and start moving existing images.
+  if (CONFIG_FIELDS.some((f) => f.key.startsWith("cloudinary") && form.has(f.key) && (!f.secret || String(form.get(f.key) ?? "").trim()))) {
+    await resetImageMoveFailures();
+  }
+  const origin = await siteOrigin();
+  after(() => autoMoveImages(origin));
+  revalidatePath("/", "layout");
   redirect("/admin/integrations?saved=1");
 }
 
@@ -202,4 +211,10 @@ export async function testCloudinary(): Promise<{ ok: boolean; message: string }
   } catch {
     return { ok: false, message: "Couldn't reach Cloudinary from the server." };
   }
+}
+
+
+async function siteOrigin() {
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 }

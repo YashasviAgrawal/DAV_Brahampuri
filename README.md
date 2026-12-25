@@ -90,7 +90,9 @@ You can save keys for all three and switch the active provider whenever you like
 2. On the Cloudinary dashboard, copy the **Cloud name**, **API key** and **API secret**.
 3. Paste them in **Admin › AI & uploads setup › Cloudinary image uploads**, save, and press **Test connection**.
 
-From then on every upload from the admin panel goes to Cloudinary, in the folder you set (default `dav-school`). Uploads made before that stay where they are.
+From then on every upload from the admin panel goes to Cloudinary, in the folder you set (default `dav-school`).
+
+As soon as you save the details, the site also moves every image that's already on it to Cloudinary by itself: gallery photos, the logo, the principal's photo, slider images, events, faculty, facilities, achievements and testimonials. It updates each link as it goes. This runs in the background and carries on whenever an admin opens the panel, so there's nothing to press. **AI & uploads setup** shows how many images are still waiting and lists any that couldn't be moved; saving the page again retries those.
 
 ## Updating an existing installation
 
