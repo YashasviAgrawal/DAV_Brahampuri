@@ -119,7 +119,7 @@ export const RESOURCES: Resource[] = [
       { name: "name", label: "Name", type: "text", required: true },
       { name: "designation", label: "Designation", type: "text", required: true },
       { name: "qualification", label: "Qualification", type: "text" },
-      { name: "department", label: "Department", type: "text" },
+      { name: "department", label: "Team section", type: "text", help: "Staff with the same section are shown together under that heading on the Our Team page, for example Management Team or Office Staff. Sections appear in the order of their first member." },
       { name: "photo", label: "Photo", type: "image" },
       { name: "sortOrder", label: "Order (lower shows first)", type: "number" },
       { name: "published", label: "Published", type: "boolean" },

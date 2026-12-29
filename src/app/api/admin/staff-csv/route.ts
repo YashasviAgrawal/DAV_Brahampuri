@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   if (!(await getSession())) return new Response("Unauthorised", { status: 401 });
   const template = new URL(req.url).searchParams.get("template") === "1";
-  const header = ["Order", "Name", "Designation", "Qualification", "Department", "Photo"];
+  const header = ["Order", "Name", "Designation", "Qualification", "Section", "Photo"];
   const rows = template
-    ? [header, [1, "Mrs. Example Sharma", "Principal", "M.A., B.Ed.", "Management", "example-sharma.jpg"], [2, "Mr. Example Verma", "PGT", "M.Sc. (Physics), B.Ed.", "Science", ""]]
+    ? [header, [1, "Mrs. Example Sharma", "Principal", "M.A., B.Ed.", "D.A.V. Leaders", "example-sharma.jpg"], [2, "Mr. Example Verma", "PGT - Physics", "M.Sc., B.Ed.", "Senior Secondary School Staff", ""]]
     : [header, ...(await prisma.faculty.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] })).map((f, i) => [i + 1, f.name, f.designation, f.qualification, f.department, f.photo])];
   return new Response("\uFEFF" + toCsv(rows), {
     headers: {

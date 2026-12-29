@@ -22,7 +22,7 @@ export function Footer({ st, visitors }: { st: Settings; visitors?: string }) {
         <div>
           <h3 className="mb-4 font-sans text-sm font-bold uppercase tracking-widest text-white">Explore</h3>
           <ul className="space-y-2.5 text-sm">
-            {[["/about", "About Us"], ["/academics", "Academics"], ["/facilities", "Facilities"], ["/faculty", "Our Faculty"], ["/gallery", "Gallery"], ["/news", "News & Events"]].map(([h, l]) => (
+            {[["/about", "About Us"], ["/academics", "Academics"], ["/facilities", "Facilities"], ["/faculty", "Our Team"], ["/gallery", "Gallery"], ["/news", "News & Events"]].map(([h, l]) => (
               <li key={h}><Link href={h} className="hover:text-brand-400">{l}</Link></li>
             ))}
           </ul>

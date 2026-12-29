@@ -16,7 +16,7 @@ function readRows(text: string): BulkStaffRow[] {
   if (!table.length) return [];
   const head = table[0].map((h) => h.toLowerCase());
   const hasHeader = head.includes("name");
-  const index = (col: string) => (hasHeader ? head.findIndex((h) => h.startsWith(col)) : -1);
+  const index = (col: string) => (hasHeader ? head.findIndex((h) => h.startsWith(col) || (col === "department" && h.startsWith("section"))) : -1);
   const positions = hasHeader ? COLUMNS.map((c) => index(c)) : [0, 1, 2, 3, 4];
   const body = hasHeader ? table.slice(1) : table;
   const orderCol = hasHeader ? head.findIndex((h) => h.startsWith("order") || h === "s.no" || h === "sno" || h === "sr" || h === "#") : -1;
@@ -103,7 +103,7 @@ export function BulkStaff() {
       <section className="rounded-2xl border border-ink-200 bg-white p-6">
         <h2 className="font-sans text-lg font-bold text-ink-900">1. Make the staff list</h2>
         <p className="mt-1 text-sm text-ink-600">
-          Use the columns <b>Order, Name, Designation, Qualification, Department, Photo</b>. Put staff in the order they should appear on the website. In the Photo column write the photo&apos;s file name (for example <code>anita-sharma.jpg</code>), or leave it empty and name the photo file after the person.
+          Use the columns <b>Order, Name, Designation, Qualification, Section, Photo</b>. Put staff in the order they should appear on the website. People with the same Section (for example Management Team or Office Staff) are shown together under that heading. In the Photo column write the photo&apos;s file name (for example <code>anita-sharma.jpg</code>), or leave it empty and name the photo file after the person.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <a href="/api/admin/staff-csv?template=1" className="btn btn-outline !py-2 text-sm"><Download className="h-4 w-4" /> Blank template</a>
@@ -120,7 +120,7 @@ export function BulkStaff() {
           <input ref={csvInput} type="file" accept=".csv,.tsv,.txt,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); e.target.value = ""; }} />
           <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} className="input mt-4 font-mono text-xs" placeholder={"Order,Name,Designation,Qualification,Department,Photo\n1,Mrs. Anita Sharma,Principal,M.A. B.Ed.,Management,anita-sharma.jpg"} />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} className="input mt-4 font-mono text-xs" placeholder={"Order,Name,Designation,Qualification,Section,Photo\n1,Mrs. Anita Sharma,Principal,M.A. B.Ed.,D.A.V. Leaders,anita-sharma.jpg"} />
         <p className="mt-2 text-xs text-ink-500">No sheet? Choose only the photos, named after each person, and one staff member is added per photo.</p>
       </section>
 
@@ -131,7 +131,7 @@ export function BulkStaff() {
           <div className="mt-4 max-h-[28rem] overflow-auto rounded-xl border border-ink-100">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 bg-ink-50 text-xs uppercase text-ink-500">
-                <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Photo</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Designation</th><th className="px-3 py-2">Qualification</th><th className="px-3 py-2">Department</th></tr>
+                <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Photo</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Designation</th><th className="px-3 py-2">Qualification</th><th className="px-3 py-2">Section</th></tr>
               </thead>
               <tbody>
                 {rows.map((r, i) => (

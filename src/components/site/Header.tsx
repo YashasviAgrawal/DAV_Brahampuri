@@ -16,7 +16,7 @@ export const NAV: NavItem[] = [
     children: [
       { href: "/about", label: "About the School" },
       { href: "/about#principal", label: "Principal's Message" },
-      { href: "/faculty", label: "Our Faculty" },
+      { href: "/faculty", label: "Our Team" },
       { href: "/feedback", label: "Parent Feedback" },
       { href: "/mandatory-disclosure", label: "Mandatory Disclosure" },
     ],
