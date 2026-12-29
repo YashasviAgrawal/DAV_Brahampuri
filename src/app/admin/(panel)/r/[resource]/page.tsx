@@ -23,6 +23,12 @@ export default async function ResourceList({ params, searchParams }: { params: P
   return (
     <>
       <AdminHeader title={res.label} description={res.description} action={{ href: `/admin/r/${res.slug}/new`, label: `+ Add ${res.singular.toLowerCase()}` }} />
+      {res.slug === "faculty" && (
+        <Link href="/admin/staff-bulk" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm hover:bg-brand-100">
+          <span><b className="text-ink-900">Bulk add or update staff</b> <span className="text-ink-600">from a spreadsheet, with photos, in your own order.</span></span>
+          <span className="font-semibold text-brand-700">Open</span>
+        </Link>
+      )}
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-ink-300 bg-white p-12 text-center text-ink-500">Nothing here yet.</div>
       ) : (

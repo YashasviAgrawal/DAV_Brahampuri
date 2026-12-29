@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/site/Avatar";
 import type { Metadata } from "next";
 import { Quote } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -32,7 +33,10 @@ export default async function FeedbackPage() {
                 <figure key={t.id} className="card p-6">
                   <div className="flex items-center justify-between"><Stars value={t.rating} /><Quote className="h-6 w-6 text-brand-300" /></div>
                   <blockquote className="mt-3 whitespace-pre-line text-ink-600">{t.quote}</blockquote>
-                  <figcaption className="mt-4 font-semibold text-ink-900">{t.name} <span className="block text-xs font-medium text-brand-600">{t.role}</span></figcaption>
+                  <figcaption className="mt-4 flex items-center gap-3">
+                    <Avatar src={t.photo} name={t.name} />
+                    <span className="font-semibold text-ink-900">{t.name} <span className="block text-xs font-medium text-brand-600">{t.role}</span></span>
+                  </figcaption>
                 </figure>
               ))}
             </div>

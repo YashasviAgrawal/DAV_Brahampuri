@@ -4,7 +4,7 @@ import { Settings } from "@/lib/settings";
 import { telHref } from "@/lib/utils";
 import { SocialLinks } from "./Social";
 
-export function Footer({ st }: { st: Settings }) {
+export function Footer({ st, visitors }: { st: Settings; visitors?: string }) {
   const year = new Date().getFullYear();
   return (
     <footer className="relative overflow-hidden bg-ink-950 text-ink-300">
@@ -50,6 +50,11 @@ export function Footer({ st }: { st: Settings }) {
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-2 py-5 text-xs text-ink-500 sm:flex-row">
           <p>© {year} {st.s("schoolName")}, {st.s("campusName")}. All rights reserved.</p>
+          {visitors && (
+            <p className="rounded-full border border-white/10 px-3 py-1 font-semibold text-ink-300">
+              {st.s("visitorCounterLabel") || "Website visitors"}: <span className="text-brand-400">{visitors}</span>
+            </p>
+          )}
           {st.s("board") && <p>{st.s("affiliationNo") ? `${st.s("board")} Affiliation No. ${st.s("affiliationNo")}` : `Affiliated to ${st.s("board")}`}</p>}
         </div>
       </div>

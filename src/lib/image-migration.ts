@@ -23,6 +23,7 @@ function movable(url: string | undefined | null): url is string {
   if (!url || typeof url !== "string") return false;
   const u = url.trim();
   if (!u || isCloudinaryUrl(u)) return false;
+  if (/^data:image\/(jpeg|png|webp);base64,/.test(u)) return true; // photos kept inline when the server couldn't save files
   if (u.startsWith("/uploads/")) return true;
   if (u.startsWith("/")) return IMAGE_EXT.test(u);
   if (!/^https?:\/\//i.test(u)) return false;
@@ -73,6 +74,8 @@ async function readLocal(url: string): Promise<Blob | null> {
 }
 
 async function moveOne(url: string, c: CloudinaryCreds, origin: string) {
+  const inline = url.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (inline) return uploadToCloudinary(new Blob([new Uint8Array(Buffer.from(inline[2], "base64"))], { type: inline[1] }), c);
   if (/^https?:\/\//i.test(url)) return uploadToCloudinary(url, c); // Cloudinary fetches it itself
   const local = await readLocal(url);
   if (local) return uploadToCloudinary(local, c);

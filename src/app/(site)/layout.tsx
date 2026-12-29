@@ -5,9 +5,11 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ChatWidget } from "@/components/site/ChatWidget";
 import { VisitorTracker } from "@/components/site/VisitorTracker";
+import { formatCount, publicVisitorCount } from "@/lib/visitor-count";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const st = await getSettings();
+  const visitors = st.b("showVisitorCounter") ? formatCount(await publicVisitorCount(st.s("visitorCounterStart"))) : undefined;
   return (
     <>
       {st.b("admissionsOpen") && st.s("admissionBanner") && (
@@ -18,7 +20,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <TopBar st={st} />
       <Header logoUrl={st.s("logoUrl")} />
       <main>{children}</main>
-      <Footer st={st} />
+      <Footer st={st} visitors={visitors} />
       <VisitorTracker />
       {st.b("assistantEnabled") && <ChatWidget name={st.s("assistantName")} greeting={st.s("assistantGreeting")} suggestions={st.list("assistantSuggestions")} />}
     </>

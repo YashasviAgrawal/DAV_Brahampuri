@@ -37,10 +37,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await prisma.pageView.create({ data: { path, visitorId: visitorId!, referrer, device: device(ua) } });
-    // Keep the table small: occasionally drop views older than 13 months.
-    if (Math.random() < 0.002) {
-      await prisma.pageView.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 400 * 86_400_000) } } });
-    }
+    // Views are kept, because the public visitor counter counts every visitor ever recorded.
   } catch (e) {
     console.error("Could not record page view", e);
   }

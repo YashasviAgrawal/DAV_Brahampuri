@@ -113,6 +113,9 @@ export const SETTING_GROUPS: SettingGroup[] = [
           { value: "2", label: "Senior secondary streams" },
         ],
       },
+      { key: "showVisitorCounter", label: "Show the visitor counter on the website", type: "boolean", help: "Shown at the end of the numbers strip and in the footer.", default: true },
+      { key: "visitorCounterStart", label: "Visitor counter starts from", type: "text", help: "Every new visitor is added to this number. The admin analytics always show the real figures.", default: "100000" },
+      { key: "visitorCounterLabel", label: "Visitor counter label", type: "text", default: "Website visitors" },
       { key: "welcomeTitle", label: "Welcome heading", type: "text", default: "Welcome to D.A.V. Senior Secondary School" },
       {
         key: "welcomeText",

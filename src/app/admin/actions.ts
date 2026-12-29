@@ -218,3 +218,59 @@ async function siteOrigin() {
   const h = await headers();
   return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 }
+
+// ---------- Bulk staff update ----------
+export type BulkStaffRow = { name: string; designation: string; qualification: string; department: string; photo: string };
+
+export async function bulkSaveStaff(rows: BulkStaffRow[], hideOthers: boolean): Promise<{ ok: boolean; created: number; updated: number; hidden: number; message?: string }> {
+  await requireAdmin();
+  if (!Array.isArray(rows) || rows.length === 0) return { ok: false, created: 0, updated: 0, hidden: 0, message: "No staff rows to save." };
+  if (rows.length > 500) return { ok: false, created: 0, updated: 0, hidden: 0, message: "Please upload at most 500 staff at a time." };
+  const s = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
+  const existing = await prisma.faculty.findMany();
+  const byName = new Map(existing.map((f) => [f.name.trim().toLowerCase(), f]));
+  const seen = new Set<number>();
+  let created = 0;
+  let updated = 0;
+  for (const [i, raw] of rows.entries()) {
+    const name = s(raw?.name, 120);
+    if (!name) continue;
+    const data = {
+      designation: s(raw.designation, 120),
+      qualification: s(raw.qualification),
+      department: s(raw.department, 120),
+      photo: s(raw.photo, 2000),
+      sortOrder: (i + 1) * 10,
+      published: true,
+    };
+    const match = byName.get(name.toLowerCase());
+    if (match) {
+      // A blank cell keeps what's already saved; the sheet's order always applies.
+      await prisma.faculty.update({
+        where: { id: match.id },
+        data: {
+          sortOrder: data.sortOrder,
+          published: true,
+          ...(data.designation && { designation: data.designation }),
+          ...(data.qualification && { qualification: data.qualification }),
+          ...(data.department && { department: data.department }),
+          ...(data.photo && { photo: data.photo }),
+        },
+      });
+      seen.add(match.id);
+      updated++;
+    } else {
+      const row = await prisma.faculty.create({ data: { name, ...data } });
+      byName.set(name.toLowerCase(), row);
+      seen.add(row.id);
+      created++;
+    }
+  }
+  let hidden = 0;
+  if (hideOthers) {
+    const res = await prisma.faculty.updateMany({ where: { id: { notIn: [...seen] }, published: true }, data: { published: false } });
+    hidden = res.count;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, created, updated, hidden };
+}

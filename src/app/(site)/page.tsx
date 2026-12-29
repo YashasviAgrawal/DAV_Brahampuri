@@ -1,3 +1,5 @@
+import { Avatar } from "@/components/site/Avatar";
+import { formatCount, publicVisitorCount } from "@/lib/visitor-count";
 import { Stars } from "@/components/site/Stars";
 import Link from "next/link";
 import { ArrowRight, Award, BookOpenCheck, CalendarDays, HeartHandshake, MapPin, Quote, ShieldCheck, Sparkles } from "lucide-react";
@@ -23,6 +25,8 @@ export default async function HomePage() {
     prisma.achievement.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
     prisma.testimonial.findMany({ where: { published: true, status: "approved" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 6 }),
   ]);
+  const stats = st.rows("stats").filter((r) => r.value || r.label);
+  if (st.b("showVisitorCounter")) stats.push({ value: formatCount(await publicVisitorCount(st.s("visitorCounterStart"))), label: st.s("visitorCounterLabel") || "Website visitors" });
   const slides = st.rows("heroSlides").map((r) => ({ image: r.image ?? "", title: r.title ?? "", subtitle: r.subtitle ?? "" }));
   const welcomeImg = slides[1]?.image || slides[0]?.image || "";
   const welcomeImg2 = slides[2]?.image || "";
@@ -35,11 +39,12 @@ export default async function HomePage() {
       {/* Stats */}
       <section className="relative z-10 -mb-12 pt-10">
         <div className="container-x">
-          <div className="card grid grid-cols-2 divide-ink-100 overflow-hidden md:grid-cols-4 md:divide-x">
-            {st.rows("stats").map((s, i) => (
-              <div key={i} className="p-6 text-center md:p-8">
-                <p className="font-display text-3xl font-bold text-brand-600 md:text-4xl">{s.value}</p>
-                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-ink-500">{s.label}</p>
+          {/* Two per row on phones; on wider screens every item stays in one row and they share the width. */}
+          <div className="card flex flex-wrap overflow-hidden md:flex-nowrap md:divide-x md:divide-ink-100">
+            {stats.map((s, i) => (
+              <div key={i} className="min-w-0 basis-1/2 p-5 text-center md:flex-1 md:basis-0 md:p-7">
+                <p className="font-display text-2xl font-bold text-brand-600 md:text-3xl lg:text-4xl">{s.value}</p>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-500 md:text-xs">{s.label}</p>
               </div>
             ))}
           </div>
@@ -238,7 +243,10 @@ export default async function HomePage() {
                 <figure key={t.id} className="card p-7">
                   <div className="flex items-center justify-between"><Quote className="h-8 w-8 text-brand-400" /><Stars value={t.rating} /></div>
                   <blockquote className="mt-4 line-clamp-6 text-ink-600">{t.quote}</blockquote>
-                  <figcaption className="mt-5 font-semibold text-ink-900">{t.name} <span className="block text-xs font-medium text-brand-600">{t.role}</span></figcaption>
+                  <figcaption className="mt-5 flex items-center gap-3">
+                    <Avatar src={t.photo} name={t.name} />
+                    <span className="font-semibold text-ink-900">{t.name} <span className="block text-xs font-medium text-brand-600">{t.role}</span></span>
+                  </figcaption>
                 </figure>
               ))}
             </div>

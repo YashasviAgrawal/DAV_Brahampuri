@@ -1,6 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
+import { storePublicPhoto } from "@/lib/store-image";
 
 export type FeedbackState = { ok: boolean; message: string } | null;
 
@@ -31,8 +32,20 @@ export async function submitFeedback(_prev: FeedbackState, form: FormData): Prom
   if (phone && !/^[+\d][\d\s-]{6,18}$/.test(phone)) return { ok: false, message: "Please enter a valid phone number." };
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: "Please enter a valid email address." };
 
+  // Optional photo of the parent. It stays hidden until an admin approves the review.
+  let photo = "";
+  const file = form.get("photo");
+  if (file instanceof File && file.size > 0) {
+    try {
+      photo = await storePublicPhoto(file, "parent");
+    } catch (e) {
+      return { ok: false, message: e instanceof Error ? e.message : "The photo couldn't be saved." };
+    }
+  }
+
   await prisma.testimonial.create({
     data: {
+      photo,
       name,
       role: studentClass ? `${relation}, ${studentClass}` : relation,
       quote,
